@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Быстрый старт — каркас слайдов</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: sans-serif;
+    background: #111;
+    color: #eee;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .slide h1 { font-size: 3rem; }
+  .slide p  { font-size: 1.2rem; color: #999; max-width: 600px; text-align: center; }
+
+  .dots {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #444;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+
+  .dot.active { background: #fff; }
+
+  .nav {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .nav button {
+    background: #222;
+    color: #eee;
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+
+  .nav button:hover { background: #333; }
+</style>
+</head>
+<body>
+
+  <section class="slide active">
+    <h1>Слайд 1</h1>
+    <p>Начало. Стрелки или кнопки — переключение.</p>
+  </section>
+
+  <section class="slide">
+    <h1>Слайд 2</h1>
+    <p>Здесь может быть любой контент.</p>
+  </section>
+
+  <section class="slide">
+    <h1>Слайд 3</h1>
+    <p>Конец — или не конец.</p>
+  </section>
+
+  <div class="dots"></div>
+
+  <div class="nav">
+    <button id="prev">←</button>
+    <button id="next">→</button>
+  </div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const dotsBox = document.querySelector('.dots');
+  let current = 0;
+
+  // создаём точки индикатора по числу слайдов
+  slides.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.classList.add('dot');
+    dot.addEventListener('click', () => goTo(i));
+    dotsBox.appendChild(dot);
+  });
+
+  function goTo(index) {
+    current = Math.max(0, Math.min(slides.length - 1, index));
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    document.querySelectorAll('.dot').forEach((d, i) =>
+      d.classList.toggle('active', i === current));
+  }
+
+  document.getElementById('next').addEventListener('click', () => goTo(current + 1));
+  document.getElementById('prev').addEventListener('click', () => goTo(current - 1));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') goTo(current + 1);
+    if (e.key === 'ArrowLeft')  goTo(current - 1);
+  });
+
+  goTo(0);
+</script>
+</body>
+</html>
