@@ -1,7 +1,7 @@
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    font-family: sans-serif;
+    font-family: 'Rubik', sans-serif;
     background: #111;
     color: #eee;
     overflow: hidden;
@@ -67,3 +67,276 @@
   }
 
   .nav button:hover { background: #333; }
+
+  #next, #prev { display: none; }
+
+  /* ================= Новогодняя заставка ================= */
+
+  #scene {
+    position: absolute;
+    inset: 0;
+  }
+
+  .ny-ui {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  #ny-title {
+    font-size: clamp(22px, 3.4vw, 34px);
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.04em;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+  }
+
+  .hint {
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 15px;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+  }
+
+  /* ---------- плашка с днями ---------- */
+
+  .days-pill {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    background: linear-gradient(#ffffff, #f2f4f9);
+    color: #1f2733;
+    padding: 7px 20px;
+    border-radius: 999px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .days-pill[hidden] { display: none; }
+
+  .days-num {
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .days-word {
+    font-size: 15px;
+    font-weight: 500;
+    color: #5b6472;
+  }
+
+  /* ---------- flip-clock ---------- */
+
+  .flip-clock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .colon {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0 1px;
+  }
+
+  .colon i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ffd257;
+    box-shadow: 0 0 9px rgba(255, 210, 87, 0.75);
+    animation: colon-blink 1s steps(1) infinite;
+  }
+
+  .colon i:last-child { animation-delay: 0.5s; }
+
+  @keyframes colon-blink {
+    0%, 49%  { opacity: 1; }
+    50%, 100% { opacity: 0.25; }
+  }
+
+  .card {
+    --cw: 58px;
+    --ch: 86px;
+    --fs: 46px;
+    position: relative;
+    width: var(--cw);
+    height: var(--ch);
+    border-radius: 10px;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.08);
+    perspective: 340px;
+  }
+
+  /* линия сгиба */
+  .card::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    background: rgba(31, 39, 51, 0.16);
+    z-index: 1;
+  }
+
+  /* шарниры по бокам линии сгиба */
+  .hinge {
+    position: absolute;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 50%;
+    background: #b9bfcc;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+    z-index: 3;
+  }
+
+  .hinge.left  { left: -3px; }
+  .hinge.right { right: -3px; }
+
+  .half {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    overflow: hidden;
+  }
+
+  .half.top {
+    top: 0;
+    border-radius: 10px 10px 0 0;
+    background: linear-gradient(#ffffff, #f0f2f8);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  .half.bottom {
+    bottom: 0;
+    border-radius: 0 0 10px 10px;
+    background: linear-gradient(#e9ecf4, #d9dde8);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+  }
+
+  .half span,
+  .fold-front span,
+  .fold-back span {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 200%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: var(--fs);
+    line-height: 1;
+    color: #1f2733;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+
+  /* верхняя половинка показывает верх цифры,
+     нижняя — низ: цифра «разрезана» линией сгиба */
+  .half.top span,   .fold-front span { top: 0; }
+  .half.bottom span, .fold-back span { bottom: 0; }
+
+  /* ---------- петля (перелистываемая половинка) ---------- */
+
+  .fold {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 50%;
+    transform-origin: center bottom;
+    transform-style: preserve-3d;
+    z-index: 2;
+    pointer-events: none;
+    transition: transform 0.42s cubic-bezier(0.37, 0.01, 0.94, 0.35);
+  }
+
+  .fold.flipping { transform: rotateX(-180deg); }
+
+  .fold-front,
+  .fold-back {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .fold-front {
+    border-radius: 10px 10px 0 0;
+    background: linear-gradient(#ffffff, #f0f2f8);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  .fold-back {
+    transform: rotateX(180deg);
+    border-radius: 0 0 10px 10px;
+    background: linear-gradient(#e9ecf4, #d9dde8);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+  }
+
+  /* ---------- кнопка салюта и поздравление ---------- */
+
+  .salute {
+    position: absolute;
+    left: 50%;
+    bottom: 8%;
+    transform: translateX(-50%);
+    z-index: 3;
+    font-family: 'Rubik', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(#ff5f6d, #d7263d);
+    border: none;
+    border-radius: 999px;
+    padding: 11px 22px;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(215, 38, 61, 0.45);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .salute:hover {
+    transform: translateX(-50%) scale(1.05);
+    box-shadow: 0 10px 26px rgba(215, 38, 61, 0.6);
+  }
+
+  .congrats {
+    position: absolute;
+    left: 50%;
+    top: 38%;
+    transform: translate(-50%, -50%);
+    z-index: 4;
+    font-size: clamp(38px, 8vw, 84px);
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+    text-shadow: 0 0 18px rgba(255, 210, 87, 0.8),
+                 0 0 60px rgba(255, 120, 80, 0.55),
+                 0 4px 18px rgba(0, 0, 0, 0.5);
+    animation: congrats-pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+
+  .congrats[hidden] { display: none; }
+
+  @keyframes congrats-pop {
+    0%   { transform: translate(-50%, -50%) scale(0.4);  opacity: 0; }
+    60%  { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1);    opacity: 1; }
+  }
+
+  @media (max-width: 640px) {
+    .card {
+      --cw: 42px;
+      --ch: 62px;
+      --fs: 32px;
+    }
+    .flip-clock { gap: 5px; }
+  }

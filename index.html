@@ -2,22 +2,49 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>magic-presentation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magic Presentation — Новый год</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <section class="slide active">
-    <h1>Слайд 1</h1>
-    <p>Начало. Стрелки или кнопки — переключение.</p>
+
+  <!-- ===== Новогодняя заставка ===== -->
+  <section class="slide active" id="ny">
+    <canvas id="scene"></canvas>
+
+    <div class="ny-ui">
+      <h1 id="ny-title">До Нового года</h1>
+
+      <div class="days-pill" id="days" hidden>
+        <span class="days-num">—</span>
+        <span class="days-word">дней</span>
+      </div>
+
+      <div class="flip-clock" id="flip-clock"></div>
+
+      <p class="hint">Снег идёт, ёлка мерцает. Дождёмся полуночи — будет салют ✨</p>
+    </div>
+
+    <button class="salute" id="salute">🎉 Салют — посмотреть сейчас</button>
+
+    <div class="congrats" id="congrats" hidden>С новым годом!</div>
   </section>
-  <section class="slide">
+
+  <!-- ===== Обычные слайды ===== -->
+  <!-- <section class="slide">
     <h1>Слайд 2</h1>
     <p>Здесь может быть любой контент.</p>
   </section>
+
   <section class="slide">
     <h1>Слайд 3</h1>
     <p>Конец — или не конец.</p>
-  </section>
+  </section> -->
+
+  <div class="dots"></div>
 
   <div class="nav">
     <button id="prev">←</button>
@@ -25,5 +52,6 @@
   </div>
 
   <script src="js/slides.js"></script>
+  <script src="js/new-year.js"></script>
 </body>
 </html>
