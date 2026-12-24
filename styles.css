@@ -151,8 +151,6 @@
     animation: colon-blink 1s steps(1) infinite;
   }
 
-  .colon i:last-child { animation-delay: 0.5s; }
-
   @keyframes colon-blink {
     0%, 49%  { opacity: 1; }
     50%, 100% { opacity: 0.25; }
