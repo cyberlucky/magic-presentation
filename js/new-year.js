@@ -126,29 +126,28 @@ function buildScene() {
 }
 
 // ---------- отрисовка ----------
-function drawSky(t) {
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#070b24');
-  sky.addColorStop(0.55, '#101a3e');
-  sky.addColorStop(1, '#1b2a52');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
+// ---------- луна ----------
+const MOON = { x: 0.78, y: 0.14, r: 0.062 }; // позиция и радиус в долях экрана
 
-  // луна
-  const mx = W * 0.82, my = H * 0.14, mr = Math.min(W, H) * 0.045;
-  const glow = ctx.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 4);
-  glow.addColorStop(0, 'rgba(255, 250, 220, 0.35)');
-  glow.addColorStop(1, 'rgba(255, 250, 220, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(mx, my, mr * 4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#f7f3d8';
-  ctx.beginPath();
-  ctx.arc(mx, my, mr, 0, Math.PI * 2);
-  ctx.fill();
+// «моря» — тёмные пятна на диске (координаты и размеры в долях радиуса)
+const MOON_MARIA = [
+  { x: -0.32, y: -0.08, rx: 0.34, ry: 0.26, a: 0.20 },
+  { x:  0.22, y:  0.12, rx: 0.24, ry: 0.19, a: 0.16 },
+  { x: -0.05, y:  0.40, rx: 0.17, ry: 0.12, a: 0.14 },
+  { x:  0.42, y: -0.30, rx: 0.12, ry: 0.10, a: 0.12 },
+  { x: -0.48, y: -0.38, rx: 0.11, ry: 0.09, a: 0.10 },
+];
 
-  // звёзды
+// кратеры (координаты и радиус в долях радиуса луны)
+const MOON_CRATERS = [
+  { x: -0.12, y: -0.45, r: 0.10 },
+  { x:  0.38, y:  0.28, r: 0.08 },
+  { x: -0.55, y:  0.18, r: 0.07 },
+  { x:  0.10, y: -0.10, r: 0.06 },
+  { x: -0.25, y:  0.55, r: 0.05 },
+];
+
+function drawStars(t) {
   for (const s of stars) {
     const a = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
     ctx.globalAlpha = a;
@@ -158,6 +157,117 @@ function drawSky(t) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+}
+
+function drawMoon(t) {
+  const mx = W * MOON.x, my = H * MOON.y;
+  const mr = Math.min(W, H) * MOON.r;
+  const pulse = 1 + 0.04 * Math.sin(t * 0.7); // медленное «дыхание» ореола
+
+  // 1. широкий холодный ореол — свечение неба вокруг луны
+  let glow = ctx.createRadialGradient(mx, my, mr * 0.7, mx, my, mr * 7 * pulse);
+  glow.addColorStop(0, 'rgba(205, 220, 255, 0.17)');
+  glow.addColorStop(0.45, 'rgba(185, 205, 250, 0.07)');
+  glow.addColorStop(1, 'rgba(185, 205, 250, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(mx, my, mr * 7 * pulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. внутренний тёплый ореол
+  glow = ctx.createRadialGradient(mx, my, mr * 0.9, mx, my, mr * 3.1 * pulse);
+  glow.addColorStop(0, 'rgba(255, 244, 212, 0.34)');
+  glow.addColorStop(0.55, 'rgba(255, 240, 205, 0.12)');
+  glow.addColorStop(1, 'rgba(255, 240, 205, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(mx, my, mr * 3.1 * pulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3. диск с объёмным градиентом (свет сверху-слева)
+  const disc = ctx.createRadialGradient(mx - mr * 0.28, my - mr * 0.32, mr * 0.1, mx, my, mr * 1.05);
+  disc.addColorStop(0, '#fffdf0');
+  disc.addColorStop(0.45, '#f6f0d6');
+  disc.addColorStop(0.8, '#e6dcb8');
+  disc.addColorStop(1, '#cfc49e');
+  ctx.fillStyle = disc;
+  ctx.beginPath();
+  ctx.arc(mx, my, mr, 0, Math.PI * 2);
+  ctx.fill();
+
+  // внутри диска — моря и кратеры (обрезаем по кругу)
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(mx, my, mr * 0.995, 0, Math.PI * 2);
+  ctx.clip();
+
+  for (const m of MOON_MARIA) {
+    ctx.fillStyle = 'rgba(148, 148, 128, ' + m.a + ')';
+    ctx.beginPath();
+    ctx.ellipse(mx + m.x * mr, my + m.y * mr, m.rx * mr, m.ry * mr, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const c of MOON_CRATERS) {
+    const cx = mx + c.x * mr, cy = my + c.y * mr, cr = c.r * mr;
+    let cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, cr);
+    cg.addColorStop(0, 'rgba(120, 118, 96, 0.35)');
+    cg.addColorStop(0.7, 'rgba(130, 128, 104, 0.15)');
+    cg.addColorStop(1, 'rgba(130, 128, 104, 0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+    ctx.fill();
+    // светлая кромка кратера сверху-слева
+    ctx.strokeStyle = 'rgba(255, 252, 235, 0.32)';
+    ctx.lineWidth = Math.max(1, cr * 0.12);
+    ctx.beginPath();
+    ctx.arc(cx, cy, cr * 0.82, Math.PI * 0.85, Math.PI * 1.75);
+    ctx.stroke();
+  }
+
+  // лёгкое затемнение к краю диска — объём
+  const limb = ctx.createRadialGradient(mx, my, mr * 0.6, mx, my, mr);
+  limb.addColorStop(0, 'rgba(0,0,0,0)');
+  limb.addColorStop(1, 'rgba(60, 62, 60, 0.22)');
+  ctx.fillStyle = limb;
+  ctx.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+  ctx.restore();
+
+  // 4. тонкий светящийся ободок по краю
+  ctx.strokeStyle = 'rgba(255, 250, 225, 0.55)';
+  ctx.lineWidth = Math.max(1.5, mr * 0.05);
+  ctx.beginPath();
+  ctx.arc(mx, my, mr * 1.01, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 5. редкая дымка, проплывающая перед луной
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(mx, my, mr * 2.2, 0, Math.PI * 2);
+  ctx.clip();
+  const drift = ((t * 7) % (W + 500)) - 250;
+  ctx.fillStyle = 'rgba(170, 190, 225, 0.06)';
+  ctx.beginPath();
+  ctx.ellipse(drift, my + mr * 0.4, mr * 3.5, mr * 0.5, -0.05, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(drift + mr * 1.6, my - mr * 0.25, mr * 2.6, mr * 0.35, 0.04, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSky(t) {
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#070b24');
+  sky.addColorStop(0.55, '#101a3e');
+  sky.addColorStop(1, '#1b2a52');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // сначала звёзды, поверх них — луна со свечением
+  drawStars(t);
+  drawMoon(t);
 }
 
 function drawGround() {
