@@ -32,10 +32,13 @@ const SRC_FRONT = { desktop: './assets/new-year/first-plan.png', mobile: './asse
 
 const mobileQuery = window.matchMedia('(max-width: 768px), (orientation: portrait)');
 
+function fileName(url) {
+  return url.split('/').pop();
+}
+
 function applyFrontLayer() {
   const want = mobileQuery.matches ? SRC_FRONT.mobile : SRC_FRONT.desktop;
-  const current = lFront.src.split('/').pop(); // только имя файла
-  if (current !== want) lFront.src = want;
+  if (fileName(lFront.src) !== fileName(want)) lFront.src = want;
 }
 
 // срабатывает при пересечении границы 768px и при повороте экрана
