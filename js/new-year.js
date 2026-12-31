@@ -28,7 +28,7 @@ const lBack  = document.getElementById('l-back');
 const lMid   = document.getElementById('l-mid');
 const lFront = document.getElementById('l-front');
 
-const SRC_FRONT = { desktop: '/assets/new-year/first-plan.png', mobile: '/assets/new-year/first-plan-mobile.png' };
+const SRC_FRONT = { desktop: './assets/new-year/first-plan.png', mobile: './assets/new-year/first-plan-mobile.png' };
 
 const mobileQuery = window.matchMedia('(max-width: 768px), (orientation: portrait)');
 
