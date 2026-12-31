@@ -39,6 +39,7 @@ function fileName(url) {
 function applyFrontLayer() {
   const want = mobileQuery.matches ? SRC_FRONT.mobile : SRC_FRONT.desktop;
   if (fileName(lFront.src) !== fileName(want)) lFront.src = want;
+  console.log(want, fileName(lFront.src), fileName(want), lFront.src);
 }
 
 // срабатывает при пересечении границы 768px и при повороте экрана
