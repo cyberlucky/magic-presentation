@@ -388,4 +388,7 @@
       --fs: 32px;
     }
     .flip-clock { gap: 5px; }
+    .congrats {
+      bottom: 25%;
+    }
   }

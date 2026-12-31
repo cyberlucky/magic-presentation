@@ -6,9 +6,6 @@
 //  салют между планами и снег поверх всего
 // ============================================================
 
-const slide = document.getElementById('ny');
-if (!slide) return;
-
 const fxMid   = document.getElementById('fx-mid');    // салют: между средним и передним планом
 const fxFront = document.getElementById('fx-front');  // снег: поверх всего
 const ctxM = fxMid.getContext('2d');
@@ -30,6 +27,22 @@ const LIGHT_COLORS = ['#ff5757', '#ffd257', '#6ee7ff', '#7dff8f', '#ff8fe0', '#f
 const lBack  = document.getElementById('l-back');
 const lMid   = document.getElementById('l-mid');
 const lFront = document.getElementById('l-front');
+
+const SRC_FRONT = { desktop: './assets/new-year/first-plan.png', mobile: './assets/new-year/first-plan-mobile.png' };
+
+const mobileQuery = window.matchMedia('(max-width: 768px), (orientation: portrait)');
+
+function applyFrontLayer() {
+  const want = mobileQuery.matches ? SRC_FRONT.mobile : SRC_FRONT.desktop;
+  const current = lFront.src.split('/').pop(); // только имя файла
+  if (current !== want) lFront.src = want;
+}
+
+// срабатывает при пересечении границы 768px и при повороте экрана
+mobileQuery.addEventListener('change', applyFrontLayer);
+applyFrontLayer(); // начальная установка при загрузке
+const slide = document.getElementById('ny');
+if (!slide) return;
 
 const K_BACK = 10, K_MID = 22, K_FRONT = 38; // сила сдвига слоёв, px
 let tx = 0, ty = 0, px = 0, py = 0;
