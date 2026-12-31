@@ -23,6 +23,7 @@ const DPR = Math.min(window.devicePixelRatio || 1, 2);
 let W = 0, H = 0;
 
 const rand = (a, b) => a + Math.random() * (b - a);
+const TAU = Math.PI * 2;
 const LIGHT_COLORS = ['#ff5757', '#ffd257', '#6ee7ff', '#7dff8f', '#ff8fe0', '#ffb35c'];
 
 // ---------- параллакс ----------
@@ -56,8 +57,9 @@ function applyParallax(k) {
 
 // ---------- состояние сцены ----------
 let stars = [], flakes = [];
-let rockets = [], sparks = [];
+let rockets = [], sparks = [], flashes = [];
 let celebrating = false, realNY = false, celebrateUntil = 0, lastLaunch = 0;
+let nextVolley = 0;
 let clockPrimed = false;
 
 // ---------- размеры и пересборка ----------
@@ -143,12 +145,12 @@ function updateAndDrawSnow(t, dt, wind) {
 
 // ---------- салют ----------
 function launchRocket() {
-  const rise = H * rand(0.42, 0.68);
-  const vy = -Math.sqrt(2 * 900 * (rise + 10));
+  const rise = H * rand(0.48, 0.74);
+  const vy = -Math.sqrt(2 * 1000 * (rise + 10));
   rockets.push({
-    x: rand(W * 0.12, W * 0.88),
+    x: rand(W * 0.1, W * 0.9),
     y: H + 10,
-    vx: rand(-25, 25),
+    vx: rand(-30, 30),
     vy,
     px: 0, py: 0,
     hue: rand(0, 360),
@@ -156,41 +158,184 @@ function launchRocket() {
   lastLaunch = performance.now();
 }
 
-function explode(x, y, hue) {
-  const n = 60 + ((Math.random() * 40) | 0);
+// вспышка в точке взрыва — добавляет «удар» и подсвечивает небо
+function addFlash(x, y, hue, power) {
+  flashes.push({ x, y, hue, t: 0, life: 0.35, power });
+}
+
+// выбор типа залпа с весами
+function pickType() {
+  const r = Math.random();
+  if (r < 0.38) return 'peony';
+  if (r < 0.4) return 'ring';
+  if (r < 0.68) return 'willow';
+  if (r < 0.82) return 'palm';
+  return 'crackle';
+}
+
+// мини-искры расщепления
+function spawnMini(x, y, hue, n, spMin, spMax, lifeMin, lifeMax, white) {
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rand(-0.06, 0.06);
-    const sp = rand(60, 290);
+    const a = Math.random() * TAU;
+    const sp = rand(spMin, spMax);
     sparks.push({
-      x, y,
-      px: x,
-      py: y,
+      x, y, px: x, py: y,
       vx: Math.cos(a) * sp,
       vy: Math.sin(a) * sp,
-      life: rand(1.0, 2.1),
-      t: 0,
-      hue: hue + rand(-22, 22),
-      r: rand(1.4, 3),
+      life: rand(lifeMin, lifeMax), t: 0,
+      hue: hue + rand(-25, 25),
+      r: rand(0.9, 3.7),
+      grav: 240,
+      dragX: 0.6, dragY: 0.72,
+      white: !!white,
+      crack: true,
+      splitAt: 0, splitDone: 1,
+      flick: rand(30, 55),
     });
   }
 }
 
+function explode(x, y, hue) {
+  const type = pickType();
+  addFlash(x, y, hue, type === 'palm' || type === 'willow' ? 1.4 : 1);
+  const budget = Math.max(0, 1700 - sparks.length);
+
+  if (type === 'peony') {
+    const n = Math.min(budget, 90 + ((Math.random() * 50) | 0));
+    const twoTone = Math.random() < 0.4; // половина искр вторым цветом
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + rand(-0.06, 0.06);
+      const sp = rand(80, 340);
+      sparks.push({
+        x, y, px: x, py: y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: rand(1.0, 2.2), t: 0,
+        hue: twoTone && i % 2 ? hue + 140 + rand(-15, 15) : hue + rand(-22, 22),
+        r: rand(1.4, 3),
+        grav: 360,
+        dragX: 0.45, dragY: 0.65,
+        white: false, crack: false,
+        splitAt: Math.random() < 0.3 ? rand(0.5, 0.7) : 0,
+        splitDone: 0,
+        flick: rand(30, 50),
+      });
+    }
+  } else if (type === 'ring') {
+    const n = Math.min(budget, 72);
+    const sp = rand(230, 280);
+    const tilt = rand(0, TAU);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU;
+      const k = 1; // скорость по кругу одинаковая, наклон имитируем сжатием по y
+      sparks.push({
+        x, y, px: x, py: y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp * 0.5,
+        life: rand(1.2, 1.7), t: 0,
+        hue: hue + rand(-10, 10),
+        r: rand(1.4, 2.4),
+        grav: 300,
+        dragX: 0.55, dragY: 0.7,
+        white: false, crack: false,
+        splitAt: 0, splitDone: 1,
+        flick: rand(30, 50),
+      });
+    }
+  } else if (type === 'willow') {
+    const n = Math.min(budget, 55);
+    const gold = Math.random() < 0.8;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + rand(-0.08, 0.08);
+      const sp = rand(90, 220);
+      sparks.push({
+        x, y, px: x, py: y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 40,
+        life: rand(2.4, 3.4), t: 0,
+        hue: gold ? rand(28, 52) : hue + rand(-15, 15),
+        r: rand(1.6, 2.6),
+        grav: 150,
+        dragX: 0.72, dragY: 0.86,
+        white: false, crack: false,
+        splitAt: 0, splitDone: 1,
+        flick: rand(20, 40),
+      });
+    }
+  } else if (type === 'palm') {
+    const n = Math.min(budget, 34);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + rand(-0.1, 0.1);
+      const sp = rand(110, 200);
+      sparks.push({
+        x, y, px: x, py: y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: rand(1.9, 2.6), t: 0,
+        hue: hue + rand(-15, 15),
+        r: rand(2.6, 4.2),
+        grav: 300,
+        dragX: 0.5, dragY: 0.68,
+        white: false, crack: false,
+        splitAt: rand(0.4, 0.5), splitDone: 0,
+        flick: rand(25, 45),
+      });
+    }
+  } else { // crackle
+    const n = Math.min(budget, 60);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + rand(-0.08, 0.08);
+      const sp = rand(130, 300);
+      sparks.push({
+        x, y, px: x, py: y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: rand(0.7, 1.1), t: 0,
+        hue: hue + rand(-15, 15),
+        r: rand(1.2, 2.2),
+        grav: 260,
+        dragX: 0.5, dragY: 0.66,
+        white: false, crack: true,
+        splitAt: 0, splitDone: 0, // трещит на мини-искры в момент смерти
+        crackleDeath: true,
+        flick: rand(40, 70),
+      });
+    }
+  }
+}
+
 function drawFireworks(dt) {
+  ctxM.globalCompositeOperation = 'lighter';
+
   // ракеты
   for (let i = rockets.length - 1; i >= 0; i--) {
     const rk = rockets[i];
     rk.px = rk.x; rk.py = rk.y;
-    rk.vy += 900 * dt;
+    rk.vy += 1000 * dt;
     rk.x += rk.vx * dt;
     rk.y += rk.vy * dt;
 
     ctxM.strokeStyle = `hsla(${rk.hue}, 90%, 75%, 0.85)`;
-    ctxM.lineWidth = 2.4;
+    ctxM.lineWidth = 2.6;
     ctxM.lineCap = 'round';
     ctxM.beginPath();
     ctxM.moveTo(rk.px, rk.py);
     ctxM.lineTo(rk.x, rk.y);
     ctxM.stroke();
+
+    // искры двигателя за ракетой
+    if (Math.random() < 0.7) {
+      sparks.push({
+        x: rk.x, y: rk.y, px: rk.x, py: rk.y,
+        vx: rand(-15, 15), vy: rand(10, 50),
+        life: rand(0.25, 0.55), t: 0,
+        hue: 40, r: rand(0.8, 1.4),
+        grav: 120, dragX: 0.7, dragY: 0.8,
+        white: true, crack: false,
+        splitAt: 0, splitDone: 1,
+        flick: 40,
+      });
+    }
 
     if (rk.vy > -60) {
       explode(rk.x, rk.y, rk.hue);
@@ -198,25 +343,55 @@ function drawFireworks(dt) {
     }
   }
 
+  // вспышки взрывов
+  for (let i = flashes.length - 1; i >= 0; i--) {
+    const fl = flashes[i];
+    fl.t += dt;
+    if (fl.t >= fl.life) { flashes.splice(i, 1); continue; }
+    const p = fl.t / fl.life;
+    const rr = 30 + 110 * p;
+    const g = ctxM.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, rr);
+    g.addColorStop(0, `hsla(${fl.hue}, 90%, 80%, ${(1 - p) * 0.5 * fl.power})`);
+    g.addColorStop(1, 'hsla(0, 0%, 0%, 0)');
+    ctxM.fillStyle = g;
+    ctxM.fillRect(fl.x - rr, fl.y - rr, rr * 2, rr * 2);
+  }
+
   // искры
   for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i];
     s.t += dt;
-    if (s.t >= s.life) { sparks.splice(i, 1); continue; }
-    s.vy += 360 * dt;
-    s.vx *= Math.pow(0.45, dt);
-    s.vy *= Math.pow(0.65, dt);
+    if (s.t >= s.life) {
+      if (s.crackleDeath) spawnMini(s.x, s.y, s.hue, 2 + ((Math.random() * 2) | 0), 40, 120, 0.2, 0.45, true);
+      sparks.splice(i, 1);
+      continue;
+    }
 
-    // запоминаем прошлую позицию до движения
+    // расщепление: часть искр на полпути распадается на мини-салют
+    if (!s.splitDone && s.splitAt && s.t >= s.life * s.splitAt) {
+      s.splitDone = 1;
+      s.t = s.life; // родительская искра гаснет
+      spawnMini(s.x, s.y, s.hue, 3 + ((Math.random() * 3) | 0), 60, 150, 0.4, 0.9, false);
+      continue;
+    }
+
+    s.vy += s.grav * dt;
+    s.vx *= Math.pow(s.dragX, dt);
+    s.vy *= Math.pow(s.dragY, dt);
+
     s.px = s.x;
     s.py = s.y;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
 
     const k = 1 - s.t / s.life;
-    const flicker = 0.75 + 0.25 * Math.sin(s.t * 40 + s.x);
+    const flicker = s.crack
+      ? (Math.random() < 0.45 ? 1 : 0.15) // рваное трескучее мерцание
+      : 0.75 + 0.25 * Math.sin(s.t * s.flick + s.x);
     ctxM.globalAlpha = Math.max(0, k) * flicker;
-    ctxM.strokeStyle = `hsl(${s.hue}, 95%, ${58 + 20 * k}%)`;
+    ctxM.strokeStyle = s.white
+      ? 'hsla(45, 70%, 88%, 1)'
+      : `hsl(${s.hue}, 95%, ${58 + 20 * k}%)`;
     ctxM.lineWidth = Math.max(1, s.r * 1.6);
     ctxM.lineCap = 'round';
     ctxM.beginPath();
@@ -226,9 +401,18 @@ function drawFireworks(dt) {
   }
 
   ctxM.globalAlpha = 1;
+  ctxM.globalCompositeOperation = 'source-over';
 
-  if (celebrating && performance.now() - lastLaunch > rand(420, 900) && rockets.length < 7) {
-    launchRocket();
+  // график запусков: обычный темп + периодические залпы из трёх ракет
+  if (celebrating) {
+    const now = performance.now();
+    if (now >= nextVolley) {
+      for (let i = 0; i < 3; i++) launchRocket();
+      nextVolley = now + rand(2400, 3600);
+    } else if (now - lastLaunch > rand(320, 750) && rockets.length < 9) {
+      launchRocket();
+      if (Math.random() < 0.3 && rockets.length < 9) launchRocket();
+    }
   }
 }
 
@@ -375,10 +559,11 @@ function updateClock() {
 function celebrate(isReal) {
   celebrating = true;
   if (isReal) realNY = true;
-  celebrateUntil = isReal ? Infinity : performance.now() + 9000;
+  celebrateUntil = isReal ? Infinity : performance.now() + 25000;
   if (congratsEl) congratsEl.hidden = false;
   slide.classList.add('celebrating');
   lastLaunch = 0;
+  nextVolley = performance.now() + 500; // первый залп почти сразу
 }
 
 function stopCelebration() {
@@ -409,6 +594,7 @@ function tick(now) {
   ctxM.clearRect(0, 0, W, H);
   ctxF.clearRect(0, 0, W, H);
 
+  drawStars(t);
   drawFireworks(dt);
   updateAndDrawSnow(t, dt, wind);
 }
