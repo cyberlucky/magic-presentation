@@ -28,22 +28,14 @@ const lBack  = document.getElementById('l-back');
 const lMid   = document.getElementById('l-mid');
 const lFront = document.getElementById('l-front');
 
-const SRC_FRONT = { desktop: './assets/new-year/first-plan.png', mobile: './assets/new-year/first-plan-mobile.png' };
-
-const mobileQuery = window.matchMedia('(max-width: 768px), (orientation: portrait)');
-
-function fileName(url) {
-  return url.split('/').pop();
+function isMobile() {
+  return window.matchMedia('(max-width: 768px), (orientation: portrait)').matches;
 }
 
-function applyFrontLayer() {
-  const want = mobileQuery.matches ? SRC_FRONT.mobile : SRC_FRONT.desktop;
-  if (fileName(lFront.src) !== fileName(want)) lFront.src = want;
-}
+lFront.src = isMobile()
+  ? './assets/new-year/first-plan-mobile.png'
+  : './assets/new-year/first-plan.png';
 
-// срабатывает при пересечении границы 768px и при повороте экрана
-mobileQuery.addEventListener('change', applyFrontLayer);
-applyFrontLayer(); // начальная установка при загрузке
 const slide = document.getElementById('ny');
 if (!slide) return;
 
