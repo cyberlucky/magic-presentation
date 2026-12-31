@@ -94,6 +94,19 @@
     text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
   }
 
+  #ny #flip-clock,
+  #ny #days,
+  #ny #ny-title {
+    transition: opacity 0.5s ease;
+  }
+
+  #ny.celebrating #flip-clock,
+  #ny.celebrating #days,
+  #ny.celebrating #ny-title {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .hint {
     color: rgba(255, 255, 255, 0.75);
     font-size: 15px;
