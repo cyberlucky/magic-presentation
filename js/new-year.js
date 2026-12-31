@@ -2,20 +2,22 @@
 'use strict';
 
 // ============================================================
-//  Новогодняя заставка: ёлка, подарки, снег, гирлянды,
-//  обратный отсчёт и салют с надписью «С новым годом!»
+//  Новогодняя заставка: параллакс из трёх планов,
+//  салют между планами и снег поверх всего
 // ============================================================
 
 const slide = document.getElementById('ny');
 if (!slide) return;
 
-const canvas = document.getElementById('scene');
-const ctx = canvas.getContext('2d');
+const fxMid   = document.getElementById('fx-mid');    // салют: между средним и передним планом
+const fxFront = document.getElementById('fx-front');  // снег: поверх всего
+const ctxM = fxMid.getContext('2d');
+const ctxF = fxFront.getContext('2d');
+
 const clockEl = document.getElementById('flip-clock');
 const daysEl = document.getElementById('days');
 const congratsEl = document.getElementById('congrats');
 const saluteBtn = document.getElementById('salute');
-const nyUI = document.getElementById('ny-ui');
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 let W = 0, H = 0;
@@ -23,30 +25,60 @@ let W = 0, H = 0;
 const rand = (a, b) => a + Math.random() * (b - a);
 const LIGHT_COLORS = ['#ff5757', '#ffd257', '#6ee7ff', '#7dff8f', '#ff8fe0', '#ffb35c'];
 
+// ---------- параллакс ----------
+const lBack  = document.getElementById('l-back');
+const lMid   = document.getElementById('l-mid');
+const lFront = document.getElementById('l-front');
+
+const K_BACK = 10, K_MID = 22, K_FRONT = 38; // сила сдвига слоёв, px
+let tx = 0, ty = 0, px = 0, py = 0;
+const parallaxOn = !!(lBack && lMid && lFront);
+
+if (parallaxOn) {
+  slide.addEventListener('pointermove', e => {
+    tx = e.clientX / W - 0.5;
+    ty = e.clientY / H - 0.5;
+  });
+  slide.addEventListener('pointerleave', () => { tx = 0; ty = 0; });
+}
+
+function applyParallax(k) {
+  if (!parallaxOn) return;
+  px += (tx - px) * Math.min(1, k);
+  py += (ty - py) * Math.min(1, k);
+  lBack.style.transform =
+    `translate3d(${(-px * K_BACK).toFixed(2)}px, ${(-py * K_BACK * 0.6).toFixed(2)}px, 0)`;
+  lMid.style.transform = fxMid.style.transform =
+    `translate3d(${(-px * K_MID).toFixed(2)}px, ${(-py * K_MID * 0.6).toFixed(2)}px, 0)`;
+  lFront.style.transform = fxFront.style.transform =
+    `translate3d(${(-px * K_FRONT).toFixed(2)}px, ${(-py * K_FRONT * 0.6).toFixed(2)}px, 0)`;
+}
+
 // ---------- состояние сцены ----------
-let tree = null, gifts = [], airGarlands = [], stars = [], flakes = [], treeLights = [];
+let stars = [], flakes = [];
 let rockets = [], sparks = [];
 let celebrating = false, realNY = false, celebrateUntil = 0, lastLaunch = 0;
 let clockPrimed = false;
 
 // ---------- размеры и пересборка ----------
+function sizeFx(cv, c) {
+  cv.width = Math.round(W * DPR);
+  cv.height = Math.round(H * DPR);
+  cv.style.width = W + 'px';
+  cv.style.height = H + 'px';
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
 function resize() {
   W = slide.clientWidth;
   H = slide.clientHeight;
-  canvas.width = Math.round(W * DPR);
-  canvas.height = Math.round(H * DPR);
-  canvas.style.width = W + 'px';
-  canvas.style.height = H + 'px';
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  sizeFx(fxMid, ctxM);
+  sizeFx(fxFront, ctxF);
   buildScene();
   buildClock();
 }
 
 function buildScene() {
-  const w = Math.min(H * 0.46, W * 0.34);   // полуширина ёлки в основании
-  const h = Math.min(H * 0.55, w * 1.55);   // высота ёлки
-  tree = { x: W / 2, baseY: H * 0.9, w, h, layers: 4 };
-
   // звёзды на небе
   stars = [];
   const nStars = Math.round((W * H) / 16000);
@@ -60,12 +92,12 @@ function buildScene() {
     });
   }
 
-  // снежинки
+  // снежинки: спавним с запасом PAR, чтобы при сдвиге параллакса по краям не оставалось пустых полос
   flakes = [];
   const nFlakes = Math.min(240, Math.max(80, Math.round((W * H) / 9000)));
   for (let i = 0; i < nFlakes; i++) {
     flakes.push({
-      x: Math.random() * W,
+      x: rand(-PAR, W + PAR),
       y: Math.random() * H,
       r: rand(1, 3.4),
       vy: rand(18, 70),
@@ -77,63 +109,36 @@ function buildScene() {
   }
 }
 
+// запас по краям для снега (чуть больше максимального сдвига K_FRONT)
+const PAR = 70;
+
 // ---------- отрисовка ----------
-// ---------- луна ----------
-const MOON = { x: 0.78, y: 0.14, r: 0.062 }; // позиция и радиус в долях экрана
-
-// «моря» — тёмные пятна на диске (координаты и размеры в долях радиуса)
-const MOON_MARIA = [
-  { x: -0.32, y: -0.08, rx: 0.34, ry: 0.26, a: 0.20 },
-  { x:  0.22, y:  0.12, rx: 0.24, ry: 0.19, a: 0.16 },
-  { x: -0.05, y:  0.40, rx: 0.17, ry: 0.12, a: 0.14 },
-  { x:  0.42, y: -0.30, rx: 0.12, ry: 0.10, a: 0.12 },
-  { x: -0.48, y: -0.38, rx: 0.11, ry: 0.09, a: 0.10 },
-];
-
-// кратеры (координаты и радиус в долях радиуса луны)
-const MOON_CRATERS = [
-  { x: -0.12, y: -0.45, r: 0.10 },
-  { x:  0.38, y:  0.28, r: 0.08 },
-  { x: -0.55, y:  0.18, r: 0.07 },
-  { x:  0.10, y: -0.10, r: 0.06 },
-  { x: -0.25, y:  0.55, r: 0.05 },
-];
-
 function drawStars(t) {
   for (const s of stars) {
     const a = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
-    ctx.globalAlpha = a;
-    ctx.fillStyle = '#dfe8ff';
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-    ctx.fill();
+    ctxM.globalAlpha = a;
+    ctxM.fillStyle = '#dfe8ff';
+    ctxM.beginPath();
+    ctxM.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctxM.fill();
   }
-  ctx.globalAlpha = 1;
-}
-
-function shade(hex, k) {
-  const n = parseInt(hex.slice(1), 16);
-  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-  r = Math.min(255, Math.round(r * k));
-  g = Math.min(255, Math.round(g * k));
-  b = Math.min(255, Math.round(b * k));
-  return `rgb(${r},${g},${b})`;
+  ctxM.globalAlpha = 1;
 }
 
 function updateAndDrawSnow(t, dt, wind) {
   for (const f of flakes) {
     f.y += f.vy * dt;
     f.x += Math.sin(t * f.freq + f.phase) * f.drift * dt + wind * dt;
-    if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
-    if (f.x > W + 6) f.x = -6;
-    if (f.x < -6) f.x = W + 6;
-    ctx.globalAlpha = f.alpha;
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-    ctx.fill();
+    if (f.y > H + 6) { f.y = -6; f.x = rand(-PAR, W + PAR); }
+    if (f.x > W + PAR + 6) f.x = -PAR;
+    if (f.x < -PAR - 6) f.x = W + PAR;
+    ctxF.globalAlpha = f.alpha;
+    ctxF.fillStyle = '#ffffff';
+    ctxF.beginPath();
+    ctxF.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    ctxF.fill();
   }
-  ctx.globalAlpha = 1;
+  ctxF.globalAlpha = 1;
 }
 
 // ---------- салют ----------
@@ -179,13 +184,13 @@ function drawFireworks(dt) {
     rk.x += rk.vx * dt;
     rk.y += rk.vy * dt;
 
-    ctx.strokeStyle = `hsla(${rk.hue}, 90%, 75%, 0.85)`;
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(rk.px, rk.py);
-    ctx.lineTo(rk.x, rk.y);
-    ctx.stroke();
+    ctxM.strokeStyle = `hsla(${rk.hue}, 90%, 75%, 0.85)`;
+    ctxM.lineWidth = 2.4;
+    ctxM.lineCap = 'round';
+    ctxM.beginPath();
+    ctxM.moveTo(rk.px, rk.py);
+    ctxM.lineTo(rk.x, rk.y);
+    ctxM.stroke();
 
     if (rk.vy > -60) {
       explode(rk.x, rk.y, rk.hue);
@@ -210,21 +215,20 @@ function drawFireworks(dt) {
 
     const k = 1 - s.t / s.life;
     const flicker = 0.75 + 0.25 * Math.sin(s.t * 40 + s.x);
-    ctx.globalAlpha = Math.max(0, k) * flicker;
-    ctx.strokeStyle = `hsl(${s.hue}, 95%, ${58 + 20 * k}%)`;
-    ctx.lineWidth = Math.max(1, s.r * 1.6);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(s.px, s.py);
-    ctx.lineTo(s.x, s.y);
-    ctx.stroke();
+    ctxM.globalAlpha = Math.max(0, k) * flicker;
+    ctxM.strokeStyle = `hsl(${s.hue}, 95%, ${58 + 20 * k}%)`;
+    ctxM.lineWidth = Math.max(1, s.r * 1.6);
+    ctxM.lineCap = 'round';
+    ctxM.beginPath();
+    ctxM.moveTo(s.px, s.py);
+    ctxM.lineTo(s.x, s.y);
+    ctxM.stroke();
   }
 
-  ctx.globalAlpha = 1;
+  ctxM.globalAlpha = 1;
 
   if (celebrating && performance.now() - lastLaunch > rand(420, 900) && rockets.length < 7) {
     launchRocket();
-    
   }
 }
 
@@ -373,14 +377,14 @@ function celebrate(isReal) {
   if (isReal) realNY = true;
   celebrateUntil = isReal ? Infinity : performance.now() + 9000;
   if (congratsEl) congratsEl.hidden = false;
-  slide.classList.add('celebrating');   // <-- добавить
+  slide.classList.add('celebrating');
   lastLaunch = 0;
 }
 
 function stopCelebration() {
   celebrating = false;
   if (congratsEl) congratsEl.hidden = true;
-  slide.classList.remove('celebrating'); // <-- добавить
+  slide.classList.remove('celebrating');
 }
 
 if (saluteBtn) {
@@ -401,13 +405,13 @@ function tick(now) {
   const t = now / 1000;
   const wind = celebrating ? 26 : 8;
 
-  // каждый кадр начинаем с чистого холста
-  ctx.clearRect(0, 0, W, H);
+  // каждый кадр начинаем с чистых холстов
+  ctxM.clearRect(0, 0, W, H);
+  ctxF.clearRect(0, 0, W, H);
 
   drawFireworks(dt);
   updateAndDrawSnow(t, dt, wind);
 }
-
 
 window.addEventListener('resize', resize);
 resize();

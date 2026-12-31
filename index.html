@@ -13,7 +13,11 @@
 
   <!-- ===== Новогодняя заставка ===== -->
   <section class="slide active" id="ny">
-    <canvas id="scene"></canvas>
+    <img id="l-back"  class="layer" src="js/assets/new-year/back.png"       alt="">
+    <img id="l-mid"   class="layer" src="js/assets/new-year/middle.png"     alt="">
+    <canvas id="fx-mid" class="fx"></canvas>   <!-- салют: перед middle, за first-plan -->
+    <img id="l-front" class="layer" src="js/assets/new-year/first-plan.png" alt="">
+    <canvas id="fx-front" class="fx"></canvas> <!-- снег: поверх всего -->
 
     <div class="ny-ui">
       <h1 id="ny-title">До Нового года</h1>
@@ -25,12 +29,14 @@
 
       <div class="flip-clock" id="flip-clock"></div>
 
-      <p class="hint"></p>
+      <p class="hint"><a class="social-link" href="https://vk.ru/coding_with_ai" target="_blank">Перейти в сообщество</a></p>
     </div>
 
-    <button class="salute" id="salute">🎉 Салют — посмотреть сейчас</button>
+    <button class="salute" id="salute">посмотреть салют</button>
 
-    <div class="congrats" id="congrats" hidden>С новым годом!</div>
+    <div class="congrats" id="congrats" hidden>
+      С новым годом!<br>
+    </div>
   </section>
 
   <!-- ===== Обычные слайды ===== -->
